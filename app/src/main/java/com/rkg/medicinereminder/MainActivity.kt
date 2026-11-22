@@ -19,6 +19,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rkg.medicinereminder.core.permission.ReminderPermissionHelper
+import com.rkg.medicinereminder.feature_family.presentation.FamilyDashboardScreen
+import com.rkg.medicinereminder.feature_family.presentation.FamilyHomeScreen
 import com.rkg.medicinereminder.feature_medicine.presentation.AddEditMedicineScreen
 import com.rkg.medicinereminder.feature_medicine.presentation.MedicineListScreen
 import com.rkg.medicinereminder.feature_reminder.presentation.AdherenceHistoryScreen
@@ -78,7 +80,8 @@ class MainActivity : AppCompatActivity() {
                             onMedicineClick = { id -> navController.navigate("add_edit_medicine?medicineId=$id") },
                             onScanClick = { navController.navigate("scan") },
                             onHistoryClick = { navController.navigate("adherence_history") },
-                            onSettingsClick = { navController.navigate("settings") }
+                            onSettingsClick = { navController.navigate("settings") },
+                            onFamilyClick = { navController.navigate("family") }
                         )
                     }
                     composable(
@@ -109,6 +112,23 @@ class MainActivity : AppCompatActivity() {
                     // MainActivity.kt
                     composable("settings") {
                         SettingsScreen(onBackClick = { navController.popBackStack() })
+                    }
+
+                    composable("family") {
+                        FamilyHomeScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenDashboard = { id ->
+                                navController.navigate("family_dashboard/${android.net.Uri.encode(id)}")
+                            }
+                        )
+                    }
+                    composable(
+                        route = "family_dashboard/{patientId}",
+                        arguments = listOf(
+                            androidx.navigation.navArgument("patientId") { type = androidx.navigation.NavType.StringType }
+                        )
+                    ) {
+                        FamilyDashboardScreen(onBack = { navController.popBackStack() })
                     }
                 }
             }

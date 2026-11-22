@@ -31,12 +31,15 @@ class ReminderRepositoryImpl @Inject constructor(
     override suspend fun updateReminderStatus(id: Long, status: DoseStatus) =
         dao.updateStatus(id, status.name)
 
+    /**
+     * Removes only doses still waiting for an answer, and cancels their alarms. TAKEN, SKIPPED and
+     * MISSED rows are history and stay. (Deleting the medicine itself still removes its history,
+     * because of the database's foreign key.)
+     */
     override suspend fun deleteRemindersForMedicine(medicineId: Long) {
-        // Cancel each system alarm individually before deleting the DB rows —
-        // otherwise a stale AlarmManager entry could still fire for a deleted medicine.
-        val reminders = dao.getRemindersForMedicineOnce(medicineId)
-        reminders.forEach { alarmScheduler.cancel(it.toDomain()) }
-        dao.deleteForMedicine(medicineId)
+        dao.getOpenForMedicine(medicineId).forEach {
+            alarmScheduler.cancel(it.toDomain()) }
+        dao.deleteOpenForMedicine(medicineId)
     }
 
     override suspend fun getAllPendingReminders(): List<DoseReminder> =

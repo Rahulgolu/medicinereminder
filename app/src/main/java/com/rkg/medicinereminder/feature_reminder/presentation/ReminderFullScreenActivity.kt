@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material3.Button
@@ -42,6 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -158,12 +160,47 @@ private fun ReminderAlertScreen(
         return
     }
 
-    ReminderAlertContent(
-        medicineName = medicineName,
-        dosage = dosage,
-        onTakeMedicine = { viewModel.onMarkTaken(reminderId) },
-        onSnooze = { viewModel.onSnooze(reminderId) }
-    )
+    Scaffold { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                Icons.Default.Notifications,
+                contentDescription = null,
+                modifier = Modifier.size(72.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(24.dp))
+            Text("Time to take", style = MaterialTheme.typography.titleMedium)
+            Text(medicineName, style = MaterialTheme.typography.headlineLarge)
+            Text(dosage, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(48.dp))
+
+            Button(
+                onClick = { viewModel.onMarkTaken(reminderId) },
+                modifier = Modifier.fillMaxWidth().height(64.dp)
+            ) {
+                Text("Taken", style = MaterialTheme.typography.titleLarge)
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = { viewModel.onSnooze(reminderId) },
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text("Snooze 10 min", style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(8.dp))
+            // A quieter button on purpose: skipping should be a deliberate choice, not a mis-tap.
+            TextButton(
+                onClick = { viewModel.onSkip(reminderId) },
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text("Skip this dose", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
 }
 
 @Composable

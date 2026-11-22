@@ -28,4 +28,10 @@ interface DoseLogDao {
 
     @Query("DELETE FROM dose_logs WHERE medicineId = :medicineId")
     suspend fun deleteForMedicine(medicineId: Long)
+
+    @Query("SELECT * FROM dose_logs WHERE medicineId = :medicineId AND status IN ('PENDING', 'SNOOZED')")
+    suspend fun getOpenForMedicine(medicineId: Long): List<DoseLogEntity>
+
+    @Query("DELETE FROM dose_logs WHERE medicineId = :medicineId AND status IN ('PENDING', 'SNOOZED')")
+    suspend fun deleteOpenForMedicine(medicineId: Long)
 }

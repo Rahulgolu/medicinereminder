@@ -9,7 +9,8 @@ fun DoseLogEntity.toDomain(): DoseReminder = DoseReminder(
     medicineName = medicineName,
     dosage = dosage,
     scheduledTimeMillis = scheduledTimeMillis,
-    status = DoseStatus.valueOf(status)
+    status = DoseStatus.entries.find { it.name.equals(status, ignoreCase = true) }
+        ?: DoseStatus.PENDING
 )
 
 fun DoseReminder.toEntity(): DoseLogEntity = DoseLogEntity(

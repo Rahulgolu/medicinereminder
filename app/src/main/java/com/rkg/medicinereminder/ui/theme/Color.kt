@@ -23,3 +23,5 @@ val TextPrimary = Color(0xFF1C1B1F)
 val TextSecondary = Color(0xFF49454F)
 
 val ErrorSoft = Color(0xFFBA1A1A)
+
+val SkippedAmber = Color(0xFF9A5B00)   // dark enough to read as text on white

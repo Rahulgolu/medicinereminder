@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -46,6 +47,7 @@ fun MedicineListScreen(
     onScanClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onFamilyClick: () -> Unit,
     viewModel: MedicineListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -56,6 +58,7 @@ fun MedicineListScreen(
         onScanClick = onScanClick,
         onHistoryClick = onHistoryClick,
         onSettingsClick = onSettingsClick,
+        onFamilyClick = onFamilyClick,
         onDeleteMedicine = viewModel::onDeleteMedicine,
         onErrorShown = viewModel::onErrorShown
     )
@@ -70,6 +73,7 @@ fun MedicineListContent(
     onScanClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onFamilyClick: () -> Unit,
     onDeleteMedicine: (Long) -> Unit,
     onErrorShown: () -> Unit
 ) {
@@ -104,6 +108,13 @@ fun MedicineListContent(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onFamilyClick) {
+                        Icon(
+                            Icons.Default.Group,
+                            contentDescription = "Family sharing",
+                            tint = TextPrimary
+                        )
+                    }
                     IconButton(onClick = onHistoryClick) {
                         Icon(
                             Icons.Default.History,

@@ -24,13 +24,17 @@ class VibrationHelper @Inject constructor(
         }
     }
 
+    private var stopVibrationRunnable: Runnable? = null
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     /**
-     * Starts continuous repeating vibration for alarm alerts.
+     * Starts continuous repeating vibration for alarm alerts, auto-stopping after [maxDurationMs]
+     * (default 30 seconds) to prevent battery drain if left unattended.
      */
-    fun startAlarmVibration() {
+    fun startAlarmVibration(maxDurationMs: Long = 30_000L) {
         try {
+            stopVibration()
             if (vibrator.hasVibrator()) {
-                vibrator.cancel()
                 val pattern = longArrayOf(0, 600, 400, 600, 400)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     val effect = VibrationEffect.createWaveform(pattern, 0) // 0 = repeat from index 0
@@ -39,6 +43,10 @@ class VibrationHelper @Inject constructor(
                     @Suppress("DEPRECATION")
                     vibrator.vibrate(pattern, 0)
                 }
+                // Battery protection: auto-stop after maxDurationMs if unattended
+                val runnable = Runnable { stopVibration() }
+                stopVibrationRunnable = runnable
+                mainHandler.postDelayed(runnable, maxDurationMs)
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -69,10 +77,12 @@ class VibrationHelper @Inject constructor(
     }
 
     /**
-     * Stops any ongoing vibration.
+     * Stops any ongoing vibration and clears auto-stop timers.
      */
     fun stopVibration() {
         try {
+            stopVibrationRunnable?.let { mainHandler.removeCallbacks(it) }
+            stopVibrationRunnable = null
             vibrator.cancel()
         } catch (e: Exception) {
             e.printStackTrace()

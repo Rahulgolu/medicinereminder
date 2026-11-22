@@ -7,3 +7,8 @@
 
 # Keep Room entities and DAOs
 -keep class com.rkg.medicinereminder.**.data.local.** { *; }
+
+# Keep Domain models and Enums used in DB / Network / DataStore mapping
+-keep class com.rkg.medicinereminder.**.domain.model.** { *; }
+-keepclassmembers class com.rkg.medicinereminder.**.domain.model.** { *; }
+-keepclassmembers enum com.rkg.medicinereminder.** { *; }
