@@ -39,6 +39,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+import com.rkg.medicinereminder.feature_refill.presentation.PillStockSection
+import com.rkg.medicinereminder.feature_refill.presentation.StockFormState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +49,7 @@ fun AddEditMedicineScreen(
     viewModel: AddEditMedicineViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val stockForm by viewModel.stockForm.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LaunchedEffect(uiState.isSaved) {
@@ -94,7 +97,11 @@ fun AddEditMedicineScreen(
         onWithFoodChange = viewModel::onWithFoodChange,
         onImageClick = { galleryLauncher.launch("image/*") },
         onCameraClick = { launchCamera() },
-        onSave = viewModel::onSave
+        onSave = viewModel::onSave,
+        stockForm = stockForm,
+        onPillCountChange = viewModel::onPillCountChange,
+        onThresholdChange = viewModel::onThresholdChange,
+        onTrackingChange = viewModel::onTrackingChange,
     )
 }
 
@@ -131,6 +138,10 @@ fun AddEditMedicineContent(
     onImageClick: () -> Unit,
     onCameraClick: () -> Unit,
     onSave: () -> Unit,
+    stockForm: StockFormState = StockFormState(),
+    onPillCountChange: (String) -> Unit = {},
+    onThresholdChange: (String) -> Unit = {},
+    onTrackingChange: (Boolean) -> Unit = {},
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
@@ -268,13 +279,17 @@ fun AddEditMedicineContent(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Checkbox(checked = uiState.withFood, onCheckedChange = onWithFoodChange)
-                Text(androidx.compose.ui.res.stringResource(com.rkg.medicinereminder.R.string.take_with_food))
-            }
+                Text("Take with food")
+            }   // <- the Row ends here
+
+            PillStockSection(                      // <- outside the Row, so it gets the full width
+                form = stockForm,
+                onTrackingChange = onTrackingChange,
+                onPillCountChange = onPillCountChange,
+                onThresholdChange = onThresholdChange
+            )
 
             uiState.errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)

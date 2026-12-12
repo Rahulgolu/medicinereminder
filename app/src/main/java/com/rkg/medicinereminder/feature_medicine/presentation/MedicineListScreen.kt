@@ -39,6 +39,13 @@ import com.rkg.medicinereminder.ui.theme.TealPrimary
 import com.rkg.medicinereminder.ui.theme.TealPrimaryLight
 import com.rkg.medicinereminder.ui.theme.TextPrimary
 import com.rkg.medicinereminder.ui.theme.TextSecondary
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.rkg.medicinereminder.feature_refill.domain.model.PillStock
+import com.rkg.medicinereminder.feature_refill.presentation.AddPillsDialog
+import com.rkg.medicinereminder.feature_refill.presentation.StockStatusLine
+import com.rkg.medicinereminder.feature_refill.presentation.StockViewModel
 
 @Composable
 fun MedicineListScreen(
@@ -48,9 +55,11 @@ fun MedicineListScreen(
     onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onFamilyClick: () -> Unit,
-    viewModel: MedicineListViewModel = hiltViewModel()
+    viewModel: MedicineListViewModel = hiltViewModel(),
+    stockViewModel: StockViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val stock by stockViewModel.stock.collectAsStateWithLifecycle()
     MedicineListContent(
         uiState = uiState,
         onAddClick = onAddClick,
@@ -60,7 +69,9 @@ fun MedicineListScreen(
         onSettingsClick = onSettingsClick,
         onFamilyClick = onFamilyClick,
         onDeleteMedicine = viewModel::onDeleteMedicine,
-        onErrorShown = viewModel::onErrorShown
+        onErrorShown = viewModel::onErrorShown,
+        stock = stock,
+        onAddPills = stockViewModel::onAddPills
     )
 }
 
@@ -75,8 +86,11 @@ fun MedicineListContent(
     onSettingsClick: () -> Unit,
     onFamilyClick: () -> Unit,
     onDeleteMedicine: (Long) -> Unit,
-    onErrorShown: () -> Unit
+    onErrorShown: () -> Unit,
+    stock: Map<Long, PillStock> = emptyMap(),
+    onAddPills: (Long, Int) -> Unit = { _, _ -> }
 ) {
+    var pillsTargetId by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.errorMessage) {
@@ -198,17 +212,37 @@ fun MedicineListContent(
                 items(uiState.medicines, key = { it.id }) { medicine ->
                     MedicineRow(
                         medicine = medicine,
+                        stock = stock[medicine.id],
                         onClick = { onMedicineClick(medicine.id) },
-                        onDelete = { onDeleteMedicine(medicine.id) }
+                        onDelete = { onDeleteMedicine(medicine.id) },
+                        onAddPills = { pillsTargetId = medicine.id }
                     )
                 }
+            }
+        }
+        pillsTargetId?.let { id ->
+            uiState.medicines.firstOrNull { it.id == id }?.let { target ->
+                AddPillsDialog(
+                    medicineName = target.name,
+                    onConfirm = { added ->
+                        onAddPills(id, added)
+                        pillsTargetId = null
+                    },
+                    onDismiss = { pillsTargetId = null }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MedicineRow(medicine: Medicine, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun MedicineRow(
+    medicine: Medicine,
+    stock: PillStock?,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onAddPills: () -> Unit
+) {
     Card(
         onClick = onClick,
         modifier = Modifier
@@ -253,6 +287,10 @@ private fun MedicineRow(medicine: Medicine, onClick: () -> Unit, onDelete: () ->
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
+                if (stock != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    StockStatusLine(stock = stock, onAddPills = onAddPills)
+                }
             }
 
             IconButton(onClick = onDelete) {
