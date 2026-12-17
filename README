@@ -1,0 +1,190 @@
+# Medicine Reminder
+
+An Android app that helps people, especially older adults, never miss a dose: exact-time reminders that appear over the lock screen, a dose history calendar, pill-stock tracking with refill alerts, and optional family sharing so a caregiver can see whether a dose was taken.
+
+![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF?logo=kotlin&logoColor=white)
+![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
+![Architecture](https://img.shields.io/badge/architecture-Clean%20%2B%20MVVM-blue)
+![Status](https://img.shields.io/badge/status-in%20development-orange)
+
+[Watch the demo video](https://example.com/replace-with-your-video-link)
+
+## Screenshots
+
+| Medicines | Add medicine | Reminder alert | History |
+|---|---|---|---|
+| <img src="docs/screenshots/medicine-list.png" width="200"/> | <img src="docs/screenshots/add-medicine.png" width="200"/> | <img src="docs/screenshots/reminder-alert.png" width="200"/> | <img src="docs/screenshots/history.png" width="200"/> |
+
+## Features
+
+**Reminders**
+- Exact-time alarms that wake the phone and show a full-screen alert over the lock screen
+- Taken, Snooze (10 minutes) or Skip in one tap
+- Alarms are restored automatically after a phone restart
+
+**Medicines**
+- Add, edit and delete medicines with dose times, start date, "take with food" and a photo (gallery or camera)
+
+**History**
+- Monthly calendar with a dot per outcome (taken, skipped, missed, upcoming)
+- Tap a day to see each dose, plus month totals and the percentage taken
+- A dose left unanswered for 30 minutes is shown as missed
+
+**Refill tracker**
+- Optional "Track pill stock" per medicine: enter the pill count and the level to be reminded at (default 5)
+- Each Taken dose uses one pill, and a notification fires when the level is reached and when stock hits zero
+- "28 pills left" on the medicine list, turning amber and then red, with a one-tap "Add pills"
+
+**Family sharing (optional, needs the backend)**
+- Patient and caregiver roles linked with a one-time invite code
+- Caregiver dashboard with the patient's recent doses
+- Nothing leaves the phone until the user gives consent, and "Delete my family data" removes everything from the server
+
+**Settings**
+- Battery-optimization check with a one-tap fix (important for reliable alarms)
+- Language preference (English or Hindi); full UI translation is on the roadmap
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Language and UI | Kotlin, Jetpack Compose, Material 3 |
+| Architecture | Clean Architecture, MVVM, feature-first modules |
+| Dependency injection | Hilt |
+| Local storage | Room, DataStore |
+| Networking | Retrofit, OkHttp, Gson |
+| Async | Coroutines, Flow |
+| Images | Coil |
+| System | AlarmManager, BroadcastReceiver, full-screen-intent notifications |
+| Backend (separate repo) | Spring Boot 4, Java 21, PostgreSQL, Flyway, Spring Security with JWT |
+
+## Architecture
+
+Every feature has the same three layers, and dependencies only point inward:
+
+```
+┌──────────────────────────────────────────────┐
+│ Presentation   Compose screens + ViewModels  │
+│                (one StateFlow of UI state)   │
+└──────────────────────┬───────────────────────┘
+                       ▼ depends on
+┌──────────────────────────────────────────────┐
+│ Domain         Use cases, models, repository │
+│                interfaces (plain Kotlin)     │
+└──────────────────────▲───────────────────────┘
+                       │ implements
+┌──────────────────────┴───────────────────────┐
+│ Data           Room, DataStore, Retrofit,    │
+│                AlarmManager                  │
+└──────────────────────────────────────────────┘
+```
+
+Design decisions:
+- **The domain layer has no Android imports.** Repositories are interfaces in the domain and implemented in the data layer.
+- **Room entities and domain models are separate classes**, joined by mappers, so a database change never reaches the UI.
+- **Business rules live in use cases**, not in ViewModels.
+- **`AlarmManager` sits behind one interface** (`AlarmScheduler`), so the OS-specific code lives in a single class.
+- **Features never import each other.** The reminder engine knows only small interfaces (`DoseSyncGateway`, `StockGateway`) that the family and refill features implement, so those were added without touching the reminder code.
+- **Alerts use a high-priority notification with a full-screen intent.** Android 10 and later block activities launched from a background receiver, and this is the supported way to show one over the lock screen.
+- **Family sync is fire-and-forget.** A slow or offline server can never delay a reminder or block saving a medicine.
+
+## Project structure
+
+```
+app/src/main/java/com/rkg/medicinereminder/
+├── core/
+│   ├── alarm/         AlarmScheduler interface and AlarmManager implementation
+│   ├── database/      Room database
+│   ├── di/            Hilt modules
+│   ├── network/       Retrofit and OkHttp setup
+│   └── permission/    Notification, exact-alarm and full-screen-intent checks
+├── feature_medicine/  Add, edit and list medicines
+├── feature_reminder/  Alarms, lock-screen alert, history calendar
+├── feature_refill/    Pill stock and refill alerts
+├── feature_family/    Caregiver sharing (needs the backend)
+├── feature_scan/      Prescription scan (screens built, backend endpoint pending)
+├── feature_settings/  Battery optimization and language
+└── ui/theme/          Colors, typography, theme
+```
+Each feature folder contains `presentation/`, `domain/` and `data/`.
+
+## Getting started
+
+**Requirements:** Android Studio (latest stable), JDK 17, and a device or emulator running Android 8.0 (API 26) or newer.
+
+1. Clone the repository and open it in Android Studio.
+2. Let Gradle sync, then run the `app` configuration.
+3. On first launch, allow notifications, exact alarms and full-screen notifications when asked. Reminders will not fire reliably without them.
+
+Reminders, history and refill tracking work **fully offline**. Only family sharing needs the backend.
+
+### Connecting to the backend (family sharing only)
+
+The server address lives in one place, `core/network/NetworkModule.kt`:
+
+```kotlin
+const val BASE_URL = "http://10.0.2.2:8080/"   // Android emulator reaching your PC
+```
+
+For a real phone connected by USB:
+
+```
+adb reverse tcp:8080 tcp:8080
+```
+then set `BASE_URL` to `"http://localhost:8080/"` and make sure that address is listed in `res/xml/network_security_config.xml`. That file allows plain `http` for local development only and must be removed before a release build, which should use HTTPS.
+
+## Permissions
+
+| Permission | Why it is needed |
+|---|---|
+| Post notifications (Android 13+) | Show reminder and refill notifications |
+| Exact alarms (Android 12+) | Fire reminders at the exact minute, even in Doze mode |
+| Full-screen notifications (Android 14+) | Show the reminder over the lock screen |
+| Receive boot completed | Re-schedule alarms after a restart |
+| Ignore battery optimizations | Stop aggressive battery managers from delaying alarms |
+| Internet | Family sharing only |
+
+## Testing the reminders
+
+1. Add a medicine with a dose time two minutes from now, then lock the phone. The alert should appear over the lock screen.
+2. Swipe the app away from recent apps and repeat. This is the case real users hit all day.
+3. Restart the phone with a reminder pending and confirm it still fires without opening the app.
+4. On Xiaomi, Oppo, Vivo or Realme devices, also check the app's battery setting. Their battery managers are the most likely to delay alarms.
+
+## Backend API
+
+The family-sharing server is a separate Spring Boot project: [medicine-reminder-backend](https://github.com/replace-with-your-username/medicine-reminder-backend). The app uses these endpoints:
+
+| Action | Endpoint |
+|---|---|
+| Register (anonymous, returns a token) | `POST /api/v1/family/register` |
+| Patient: create an invite code | `POST /api/v1/family/invite` |
+| Caregiver: accept a code | `POST /api/v1/family/accept` |
+| List links | `GET /api/v1/family/links` |
+| Caregiver: view a patient's doses | `GET /api/v1/family/dashboard/{patientId}` |
+| Remove a link | `DELETE /api/v1/family/link/{linkId}` |
+| Patient: report or cancel doses | `POST /api/v1/dose-logs`, `POST /api/v1/dose-logs/cancel` |
+| Delete my account and data | `DELETE /api/v1/family/account` |
+
+## Known limitations and roadmap
+
+- [ ] Daily recurrence: reminders are currently created for the day a medicine is added
+- [ ] Prescription scan: the Android screens exist, and the AI scan endpoint is not built yet
+- [ ] Push notifications for caregivers (the dashboard is refreshed manually for now)
+- [ ] Retry queue so family sync survives being offline
+- [ ] Sync skipped doses to the family backend (currently shown only on the patient's phone)
+- [ ] Full Hindi translation of the UI
+- [ ] Automated tests
+
+## Disclaimer
+
+This app is a reminder aid. It is not a medical device and does not replace advice from a doctor or pharmacist.
+
+## Author
+
+Built by **[Your Name]**. [LinkedIn](https://www.linkedin.com/in/replace-with-your-profile) | [GitHub](https://github.com/replace-with-your-username)
+
+## License
+
+Add a license file (for example MIT) and name it here.
