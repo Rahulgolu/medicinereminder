@@ -181,10 +181,6 @@ The family-sharing server is a separate Spring Boot project: [medicine-reminder-
 
 This app is a reminder aid. It is not a medical device and does not replace advice from a doctor or pharmacist.
 
-## Author
-
-Built by **[Your Name]**. [LinkedIn](https://www.linkedin.com/in/replace-with-your-profile) | [GitHub](https://github.com/replace-with-your-username)
-
 ## License
 
 Add a license file (for example MIT) and name it here.
